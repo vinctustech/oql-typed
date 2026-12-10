@@ -300,7 +300,7 @@ Arithmetic is typed the way PostgreSQL types it: `number` ⊕ `number` is a `num
 
 ## Mutations
 
-Mutations are methods on every entity handle — `db.<entity>.insert/update/delete/bulkDelete/bulkUpdate/link/unlink`:
+Mutations are methods on every entity handle — `db.<entity>.insert/update/delete/bulkDelete/bulkUpdate/updateWhere/link/unlink`:
 
 ```typescript
 // db.<entity>.insert(input) — typed input (required/optional fields), returns full row
@@ -334,6 +334,12 @@ await db.user.bulkUpdate([
   [userId, { enabled: false }],
   [otherUserId, { enabled: true }],
 ])
+
+// db.<entity>.updateWhere(filter, patch) — patch every row matching the filter in
+// one UPDATE; resolves to the row count. The filter may compare the entity's own
+// columns and foreign keys or use exists(); a manyToOne path is rejected.
+const disabled = await db.user.updateWhere(eq(db.user.account, accountId), { enabled: false })
+// => number
 
 // db.<entity>.link/unlink(id, relation, targetId) — add or remove one row of a
 // manyToMany junction table. `relation` only accepts manyToMany field names.

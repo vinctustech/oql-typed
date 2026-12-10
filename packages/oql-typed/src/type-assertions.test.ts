@@ -41,6 +41,8 @@ const oql: import('./db.js').OQLInstance = {
     delete: () => Promise.resolve(),
     bulkDelete: () => Promise.resolve(),
     bulkUpdate: () => Promise.resolve(),
+    updateWhere: () => Promise.resolve(0),
+    updateWhereAST: () => Promise.resolve(0),
     link: () => Promise.resolve(),
     unlink: () => Promise.resolve(),
   }),
@@ -893,6 +895,20 @@ describe('type: mutations', () => {
     const r = await db.user.bulkDelete(['a', 'b', 'c'])
     type _ = AssertTrue<AssertEqual<typeof r, void>>
   }
+
+  async function _updateWhere() {
+    // updateWhere resolves to the number of rows updated; a manyToOne FK can be cleared
+    const r = await db.trip.updateWhere(
+      and(eq(db.trip.zone, 'some-zone-id'), inList(db.trip.state, ['REQUESTED', 'CONFIRMED'])),
+      { zone: null },
+    )
+    type _ = AssertTrue<AssertEqual<typeof r, number>>
+  }
+
+  async function _updateWhereBareBoolean() {
+    // a bare boolean field is a filter on its own, as in where()
+    await db.user.updateWhere(db.user.enabled, { enabled: false })
+  }
 })
 
 // ═══════════════════════════════════════════════════════════════════
@@ -920,6 +936,21 @@ describe('type: mutation negatives', () => {
   async function _updateWrongType() {
     // @ts-expect-error — firstName should be string
     await db.user.update('x', { firstName: 123 })
+  }
+
+  async function _updateWhereBadField() {
+    // @ts-expect-error — 'bogus' isn't a field
+    await db.user.updateWhere(eq(db.user.enabled, true), { bogus: 1 })
+  }
+
+  async function _updateWhereWrongType() {
+    // @ts-expect-error — firstName should be string
+    await db.user.updateWhere(eq(db.user.enabled, true), { firstName: 123 })
+  }
+
+  async function _updateWhereNonBooleanFilter() {
+    // @ts-expect-error — a non-boolean field is not a filter
+    await db.user.updateWhere(db.user.firstName, { enabled: false })
   }
 
   async function _deleteWrongIdType() {

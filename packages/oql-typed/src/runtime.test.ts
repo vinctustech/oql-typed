@@ -5,7 +5,7 @@
  * Type assertions live in type-assertions.test.ts (compile-time).
  * This file proves the generated OQL actually runs and returns correct data.
  */
-import { describe, it, before } from 'node:test'
+import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPetraDB } from './backends.js'
 import { typedOQL } from './db.js'
@@ -1354,6 +1354,91 @@ describe('runtime: mutations', () => {
     const untouched = await query(db, 'customer').select('id', { places: ['id'] }).where(eq(db.customer.id, ID.c1)).one()
     assert.ok(untouched)
     assert.equal(untouched.places.length, 2)
+  })
+})
+
+describe('runtime: updateWhere', () => {
+  const tripIds = {
+    confirmed: '50000000-0000-4000-8000-000000000001',
+    requested: '50000000-0000-4000-8000-000000000002',
+    completed: '50000000-0000-4000-8000-000000000003',
+    otherZone: '50000000-0000-4000-8000-000000000004',
+  }
+  const allTripIds = Object.values(tripIds)
+
+  const zoneOf = async (tripId: string): Promise<string | null> => {
+    const trip = await query(db, 'trip').select('id', { zone: ['id'] }).where(eq(db.trip.id, tripId)).one()
+    assert.ok(trip)
+    return trip.zone?.id ?? null
+  }
+
+  before(async () => {
+    const seeds: [string, 'CONFIRMED' | 'REQUESTED' | 'COMPLETED', string][] = [
+      [tripIds.confirmed, 'CONFIRMED', ID.z2],
+      [tripIds.requested, 'REQUESTED', ID.z2],
+      [tripIds.completed, 'COMPLETED', ID.z2],
+      [tripIds.otherZone, 'CONFIRMED', ID.z1],
+    ]
+    for (const [id, state, zone] of seeds) {
+      await db.trip.insert({
+        id,
+        state,
+        seats: 1,
+        createdAt: new Date('2024-07-01T00:00:00Z'),
+        store: ID.s1,
+        customer: ID.c1,
+        vehicle: ID.v1,
+        zone,
+      })
+    }
+  })
+
+  // Later suites read every trip, so these rows go once this one is done
+  after(async () => {
+    await db.trip.bulkDelete(allTripIds)
+  })
+
+  it('updates only the rows matching the filter and returns how many', async () => {
+    const updated = await db.trip.updateWhere(
+      and(
+        inList(db.trip.id, allTripIds),
+        eq(db.trip.zone, ID.z2),
+        inList(db.trip.state, ['REQUESTED', 'CONFIRMED', 'EN_ROUTE']),
+      ),
+      { zone: null },
+    )
+
+    assert.equal(updated, 2)
+    assert.equal(await zoneOf(tripIds.confirmed), null)
+    assert.equal(await zoneOf(tripIds.requested), null)
+    assert.equal(await zoneOf(tripIds.completed), ID.z2)
+    assert.equal(await zoneOf(tripIds.otherZone), ID.z1)
+  })
+
+  it('returns 0 and changes nothing when no row matches', async () => {
+    const updated = await db.trip.updateWhere(
+      and(inList(db.trip.id, allTripIds), eq(db.trip.state, 'CANCELLED')),
+      { notes: 'never written' },
+    )
+
+    assert.equal(updated, 0)
+    const notes = await query(db, 'trip').select('notes').where(inList(db.trip.id, allTripIds)).many()
+    assert.ok(notes.every((trip) => trip.notes === null))
+  })
+
+  it('sets several columns at once', async () => {
+    const updated = await db.trip.updateWhere(eq(db.trip.id, tripIds.otherZone), { seats: 3, notes: 'moved' })
+
+    assert.equal(updated, 1)
+    const trip = await query(db, 'trip').select('seats', 'notes').where(eq(db.trip.id, tripIds.otherZone)).one()
+    assert.deepStrictEqual(trip, { seats: 3, notes: 'moved' })
+  })
+
+  it('rejects a filter that follows a manyToOne relation', async () => {
+    await assert.rejects(
+      db.trip.updateWhere(eq(db.trip.store.name, 'Main'), { notes: 'never written' }),
+      /many-to-one relation/,
+    )
   })
 })
 

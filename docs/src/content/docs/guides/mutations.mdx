@@ -1,6 +1,6 @@
 ---
 title: Mutations
-description: insert / update / delete / bulkDelete / bulkUpdate / link / unlink as typed methods on every entity handle.
+description: insert / update / delete / bulkDelete / bulkUpdate / updateWhere / link / unlink as typed methods on every entity handle.
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components'
@@ -146,6 +146,24 @@ await db.post.bulkUpdate([
 
 <Aside type="caution">
 OQL builds one statement for the whole batch, so every patch has to set the **same fields** — only the values may differ from row to row. A batch whose patches touch different fields is rejected at runtime.
+</Aside>
+
+## `db.<entity>.updateWhere(filter, patch)`
+
+Patches every row matching a filter in one `UPDATE` and resolves to the number of rows updated. The filter takes anything `.where()` takes; the patch is typed exactly like `update`'s.
+
+```typescript
+const unassigned = await db.trip.updateWhere(
+  and(eq(db.trip.zone, zoneId), inList(db.trip.state, ['REQUESTED', 'CONFIRMED'])),
+  { zone: null },
+)
+// => number
+```
+
+The filter becomes the statement's own `WHERE`, so the database re-checks it on each row it changes: a row that stopped matching after you last read it is left alone.
+
+<Aside type="caution">
+The filter may compare the entity's own columns and foreign keys (`eq(db.trip.zone, zoneId)`), and may use `exists(...)`. A path through a `manyToOne` relation, such as `eq(db.trip.store.name, 'Main')`, needs a join an `UPDATE` cannot make and is rejected at runtime.
 </Aside>
 
 ## `db.<entity>.link(id, relation, targetId)` / `unlink(...)`

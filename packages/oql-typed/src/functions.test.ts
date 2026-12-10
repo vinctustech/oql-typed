@@ -48,6 +48,8 @@ const oql: import('./db.js').OQLInstance = {
     delete: () => Promise.resolve(),
     bulkDelete: () => Promise.resolve(),
     bulkUpdate: () => Promise.resolve(),
+    updateWhere: () => Promise.resolve(0),
+    updateWhereAST: () => Promise.resolve(0),
     link: () => Promise.resolve(),
     unlink: () => Promise.resolve(),
   }),

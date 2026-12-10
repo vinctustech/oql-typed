@@ -150,6 +150,10 @@ Removes many rows by primary key. Returns `Promise<void>`.
 
 Patches many rows from `[id, patch]` pairs. Every patch must set the same fields — only the values differ. Returns `Promise<void>`.
 
+### `db.<entity>.updateWhere(filter, patch)`
+
+Patches every row matching `filter` (anything `.where()` accepts) in one `UPDATE` whose `WHERE` is the filter. The filter may compare the entity's own columns and foreign keys or use `exists(...)`; a path through a `manyToOne` relation is rejected. Returns `Promise<number>`, the number of rows updated.
+
 ### `db.<entity>.link(id, relation, targetId)`
 
 Adds one row to a `manyToMany` junction table. `relation` is restricted to the entity's `manyToMany` field names. Returns `Promise<void>`.

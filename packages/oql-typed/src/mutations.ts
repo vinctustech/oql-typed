@@ -1,7 +1,8 @@
 import type { Schema, InferAllScalars } from './types.js'
 import type { Column, Relation, Unwrap } from './schema.js'
 import type { IntervalObject } from './interval.js'
-import type { OQLInstance } from './db.js'
+import type { Engine, OQLInstance } from './db.js'
+import { FilterContext, and, type FilterArg } from './operators.js'
 
 // ══════════════════════════════════════════════════════════════════════
 // Input types — required non-PK scalars + manyToOne FKs
@@ -101,6 +102,7 @@ export type UpdateInput<S extends Schema, Name extends keyof S> = {
 //   db.user.delete(id)                — removes one row by primary key
 //   db.user.bulkDelete(ids)           — removes many rows by primary key
 //   db.user.bulkUpdate(updates)       — patches many rows, one [id, patch] each
+//   db.user.updateWhere(filter, patch) — patches every row matching filter; returns the row count
 //   db.user.link(id, rel, targetId)   — adds a manyToMany junction row
 //   db.user.unlink(id, rel, targetId) — removes a manyToMany junction row
 // ══════════════════════════════════════════════════════════════════════
@@ -111,6 +113,10 @@ export interface MutationMethods<S extends Schema, Name extends keyof S> {
   delete(id: string | number): Promise<void>
   bulkDelete(ids: (string | number)[]): Promise<void>
   bulkUpdate(updates: [string | number, UpdateInput<S, Name>][]): Promise<void>
+  // One UPDATE whose WHERE is the filter, so the database re-checks it on every row it changes. The
+  // filter may only compare the entity's own columns and foreign keys, or use exists(); a path
+  // through a manyToOne relation is rejected.
+  updateWhere(filter: FilterArg, data: UpdateInput<S, Name>): Promise<number>
   link(
     id: string | number,
     relation: ManyToManyKeys<Unwrap<S[Name]>>,
@@ -126,7 +132,11 @@ export interface MutationMethods<S extends Schema, Name extends keyof S> {
 // Runtime factory — untyped bodies; the types come from MutationMethods on the
 // entity handle. Each call resolves the backend entity fresh, mirroring how the
 // mutations were dispatched before they moved onto the handle.
-export function createMutationMethods(oql: OQLInstance, entityName: string): Record<string, unknown> {
+export function createMutationMethods(
+  oql: OQLInstance,
+  entityName: string,
+  engine: Engine,
+): Record<string, unknown> {
   return {
     insert: (data: Record<string, unknown>) => oql.entity(entityName).insert(data),
     update: (id: unknown, data: Record<string, unknown>) => oql.entity(entityName).update(id, data),
@@ -134,6 +144,16 @@ export function createMutationMethods(oql: OQLInstance, entityName: string): Rec
     bulkDelete: (ids: unknown[]) => oql.entity(entityName).bulkDelete(ids),
     bulkUpdate: (updates: [unknown, Record<string, unknown>][]) =>
       oql.entity(entityName).bulkUpdate(updates),
+    updateWhere: (filter: FilterArg, data: Record<string, unknown>) => {
+      const condition = and(filter)
+
+      if (engine === 'ast') return oql.entity(entityName).updateWhereAST(condition.toAST(), data)
+
+      const context = new FilterContext()
+      const filterString = condition.toOQL(context)
+
+      return oql.entity(entityName).updateWhere(filterString, context.getParams(), data)
+    },
     link: (id: unknown, relation: string, targetId: unknown) =>
       oql.entity(entityName).link(id, relation, targetId),
     unlink: (id: unknown, relation: string, targetId: unknown) =>

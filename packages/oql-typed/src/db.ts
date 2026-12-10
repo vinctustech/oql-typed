@@ -28,6 +28,8 @@ export interface OQLInstance {
     link(id1: unknown, resource: string, id2: unknown): Promise<void>
     unlink(id1: unknown, resource: string, id2: unknown): Promise<void>
     bulkUpdate(updates: [unknown, object][]): Promise<void>
+    updateWhere(filter: string, params: object, updates: object): Promise<number>
+    updateWhereAST(filter: unknown, updates: object): Promise<number>
   }
   // Optional because only the PostgreSQL backend implements transactions
   transaction?<T>(body: (tx: OQLInstance) => Promise<T>): Promise<T>
@@ -51,7 +53,7 @@ export type Engine = 'ast' | 'string'
 // Column/relation names can't conflict with starter method names (select, where,
 // orderBy, limit, offset, one, many, count, toOQL, query, queryBuilder) or with
 // mutation method names (insert, update, delete, bulkDelete, link, unlink,
-// bulkUpdate).
+// bulkUpdate, updateWhere).
 export type EntityHandle<S extends Schema, Name extends keyof S> = {
   readonly __entityName: Name
   readonly __schema: S
@@ -176,7 +178,7 @@ function createEntityHandle(oql: OQLInstance, schema: Schema, entityName: string
     if (!(key in handle)) handle[key] = starter[key]
   }
   // Mix in mutation methods so `db.user.insert(...)`, `db.user.delete(...)` work.
-  const mutations = createMutationMethods(oql, entityName)
+  const mutations = createMutationMethods(oql, entityName, engine)
   for (const key of Object.keys(mutations)) {
     if (!(key in handle)) handle[key] = mutations[key]
   }
