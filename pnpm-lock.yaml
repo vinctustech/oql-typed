@@ -23,15 +23,15 @@ importers:
   packages/oql-typed:
     dependencies:
       '@vinctus/oql-pg':
-        specifier: 1.4.3-beta.4
-        version: 1.4.3-beta.4
+        specifier: 1.4.3-beta.5
+        version: 1.4.3-beta.5
     devDependencies:
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.0
       '@vinctus/oql-petradb':
-        specifier: 1.4.3-beta.4
-        version: 1.4.3-beta.4
+        specifier: 1.4.3-beta.5
+        version: 1.4.3-beta.5
       tsx:
         specifier: ^4.19.0
         version: 4.21.0
@@ -722,11 +722,11 @@ packages:
   '@ungap/structured-clone@1.3.0':
     resolution: {integrity: sha512-WmoN8qaIAo7WTYWbAZuG8PYEhn5fkz7dZrqTBZ7dtt//lL2Gwms1IcnQ5yHqjDfX8Ft5j4YzDM23f87zBfDe9g==}
 
-  '@vinctus/oql-petradb@1.4.3-beta.4':
-    resolution: {integrity: sha512-nPr7hiuVt01VB3BkzrUH45A5xcmkmbCjeHATJ+0uteqXzS/1u/t0SdQhodiNXs6OBVBMA0qaD04Lvhzq0bMRug==}
+  '@vinctus/oql-petradb@1.4.3-beta.5':
+    resolution: {integrity: sha512-8XwNKGVHw17h4c6hGEgkYKQJUuQdtxXJdX6OFdJiDgiGtYwkzjnx2om6zjDvq/F8in5RJ7ZuT+PPfE6PAXGYyA==}
 
-  '@vinctus/oql-pg@1.4.3-beta.4':
-    resolution: {integrity: sha512-YUJTBo1b74PsN+jfJHCz5ZRbxf7mSDGubWddo0rppoTsu7CYA3xCrUgYYchT9sl+rgKpM3fof/+3R2cXmvmy6g==}
+  '@vinctus/oql-pg@1.4.3-beta.5':
+    resolution: {integrity: sha512-CBYqB++oyX80RJ45ioRsRk7BBrTDZO3VYvj1guThScRuONUme6rPp7zuKw7fxN/CXyGS4NV774k4GLv3zhj45w==}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -2541,9 +2541,9 @@ snapshots:
 
   '@ungap/structured-clone@1.3.0': {}
 
-  '@vinctus/oql-petradb@1.4.3-beta.4': {}
+  '@vinctus/oql-petradb@1.4.3-beta.5': {}
 
-  '@vinctus/oql-pg@1.4.3-beta.4':
+  '@vinctus/oql-pg@1.4.3-beta.5':
     dependencies:
       '@types/pg': 8.11.11
       pg: 8.13.1
